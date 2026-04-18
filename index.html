@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brain Ultimate Trainer - NEURAL EDITION</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* --- CORE CSS --- */
+        body { margin: 0; padding: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; color: white; transition: background 0.1s; touch-action: manipulation; }
+        #bg { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+        .container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; width: 95%; max-width: 1200px; }
+        h1 { font-size: clamp(35px, 7vw, 60px); margin: 0; text-shadow: 0 0 25px #00c6ff; font-weight: 800; }
+        .tagline { font-size: clamp(16px, 3vw, 22px); color: #00ffcc; font-style: italic; margin-top: 5px; margin-bottom: 30px; letter-spacing: 1px; opacity: 0.9; }
+
+        /* --- UI ELEMENTS --- */
+        .mode-toggle { background: rgba(255, 255, 255, 0.1); padding: 8px; border-radius: 20px; display: inline-flex; gap: 8px; margin-bottom: 25px; border: 1px solid #00c6ff; }
+        .mode-btn { padding: 10px 20px; border-radius: 12px; border: none; cursor: pointer; font-weight: bold; font-size: 14px; color: white; background: transparent; transition: 0.3s; }
+        .mode-btn.active { background: #00c6ff; color: black; box-shadow: 0 0 15px #00c6ff; }
+        
+        .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 100%; max-width: 900px; margin-top: 10px; }
+        @media (max-width: 768px) { .buttons { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 480px) { .buttons { grid-template-columns: 1fr; } }
+
+        button { padding: 16px 20px; font-size: 17px; font-weight: bold; border: none; border-radius: 15px; cursor: pointer; background: linear-gradient(45deg, #00c6ff, #0072ff); color: white; transition: 0.3s; width: 100%; box-shadow: 0 4px 15px rgba(0, 198, 255, 0.2); }
+        button:hover { transform: translateY(-3px); box-shadow: 0 8px 25px #00c6ff; }
+        .home-btn { background: linear-gradient(45deg, #ff4757, #ff6b81) !important; }
+        .reset-btn { background: #57606f !important; }
+        .proc-btn { background: linear-gradient(45deg, #4ade80, #22c55e) !important; font-size: 20px !important; padding: 15px 40px !important; }
+
+        /* --- STATS BAR --- */
+        .stats-bar { display: flex; justify-content: center; gap: clamp(10px, 3vw, 25px); font-size: clamp(14px, 4vw, 22px); margin: 20px 0; font-weight: bold; width: 100%; flex-wrap: wrap; background: rgba(0,0,0,0.4); padding: 12px; border-radius: 15px; border: 1px solid rgba(0,198,255,0.2); }
+        
+        /* --- GAME TEXT --- */
+        .big-text { font-size: clamp(40px, 12vw, 85px) !important; color: #00ffcc; font-weight: bold; text-shadow: 0 0 30px rgba(0, 255, 204, 0.8); margin: 20px; word-break: break-all; }
+        .math-text { font-size: clamp(35px, 10vw, 75px) !important; font-weight: bold; margin: 25px 0; }
+        input { padding: 15px; font-size: clamp(20px, 5vw, 30px); border-radius: 15px; border: 3px solid #00c6ff; background: rgba(255,255,255,0.1); color: white; text-align: center; margin: 10px 0; width: 85%; max-width: 450px; outline: none; }
+
+        /* --- DISTRACTION ANIMATION --- */
+        @keyframes flashDistract { 0% { background: #000; } 50% { background: #2b0000; } 100% { background: #000; } }
+        .distract-active { animation: flashDistract 0.4s infinite !important; }
+
+        /* --- INSTRUCTION BOX --- */
+        .instruction-box { background: rgba(15, 15, 15, 0.98); padding: clamp(25px, 5vw, 45px); border-radius: 20px; border: 2px solid #00c6ff; width: 90%; max-width: 650px; backdrop-filter: blur(25px); box-shadow: 0 0 50px rgba(0,198,255,0.3); display: flex; flex-direction: column; align-items: center; }
+        .instruction-box h2 { margin: 0 0 10px 0; font-size: 32px; color: #00c6ff; text-transform: uppercase; }
+        .instruction-box p { font-size: 18px; line-height: 1.5; color: #ccc; margin: 5px 0; }
+
+        .timer-grid { display: flex; gap: 10px; justify-content: center; margin: 15px 0; flex-wrap: wrap; }
+        .time-opt { padding: 12px 20px; border: 2px solid #00ffcc; border-radius: 10px; cursor: pointer; background: rgba(0,255,204,0.1); font-weight: bold; transition: 0.3s; }
+        .time-opt.selected { background: #00ffcc; color: black; box-shadow: 0 0 15px #00ffcc; }
+
+        .floating-home { position: fixed; top: 15px; right: 15px; z-index: 1000; display: none; }
+        
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px auto; }
+        .tile { width: clamp(70px, 15vw, 100px); height: clamp(70px, 15vw, 100px); border: 2px solid #00c6ff; border-radius: 15px; background: rgba(255,255,255,0.05); cursor: pointer; }
+        .tile.active { background: #00ffcc !important; box-shadow: 0 0 35px #00ffcc; }
+
+        /* Stroop Buttons Fixed Grid */
+        .stroop-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; width: 100%; max-width: 600px; margin-top: 20px; }
+        .stroop-container button:last-child { grid-column: span 2; width: 50%; margin: 0 auto; }
+    </style>
+</head>
+<body id="gameBody">
+
+    <canvas id="bg"></canvas>
+    <div class="floating-home" id="homeCont"><button class="home-btn" onclick="goHome()" style="width: auto; padding: 10px 20px; font-size: 15px;">🏠 Home</button></div>
+
+    <div class="container" id="mainContainer">
+        <h1 id="mainTitle">🧠 Brain Trainer Pro</h1>
+        <div id="mainTagline" class="tagline">"Train Your Mind, Master Your Focus"</div>
+        
+        <div id="modeSelector" class="mode-toggle">
+            <button id="mode-single" class="mode-btn active" onclick="setMode('single')">👤 Single</button>
+            <button id="mode-multi" class="mode-btn" onclick="setMode('multi')">⚔️ 2 Players</button>
+        </div>
+
+        <div id="gameArea"></div>
+
+        <div class="buttons" id="mainMenu">
+            <div class="btn-box"><button onclick="showInstructions('math')">⚡ Fast Math</button><span class="hs-label" id="hs-math-menu">👑...</span></div>
+            <div class="btn-box"><button onclick="showInstructions('memory')">🧠 Memory</button><span class="hs-label" id="hs-memory-menu">👑...</span></div>
+            <div class="btn-box"><button onclick="showInstructions('recall')">🔢 Recall</button><span class="hs-label" id="hs-recall-menu">👑...</span></div>
+            <div class="btn-box"><button onclick="showInstructions('pattern')">🚦 Pattern</button><span class="hs-label" id="hs-pattern-menu">👑...</span></div>
+            <div class="btn-box"><button onclick="showInstructions('stroop')">🌈 Stroop</button><span class="hs-label" id="hs-stroop-menu">👑...</span></div>
+            <div class="btn-box"><button onclick="showInstructions('series')" style="background: linear-gradient(45deg, #f1c40f, #f39c12) !important;">🏆 Neural Series</button><span class="hs-label" id="hs-series-menu">👑...</span></div>
+            
+            <div style="grid-column: 1 / -1; display: flex; justify-content: center; gap: 15px; margin-top: 15px;">
+                <button class="home-btn" style="width: auto; padding: 12px 25px;" onclick="location.reload()">🏠 Refresh</button>
+                <button class="reset-btn" style="width: auto; padding: 12px 25px; background: #57606f !important;" onclick="customResetPage()">🗑️ Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameMode = 'single';
+        let p1 = { name: "P1", score: 0, lives: 3, totalQ: 0, correct: 0, totalTime: 0 };
+        let p2 = { name: "P2", score: 0, lives: 3, totalQ: 0, correct: 0, totalTime: 0 };
+        let activePlayer = 1, aiLevel = 1, startTime, qStartTime, timerInterval, currentMode = "", currentAns;
+        let selectedTimeLimit = 60;
+
+        const sndCorrect = new Audio('https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3');
+        const sndWrong = new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3');
+
+        window.onload = () => { refreshMenuHS(); };
+
+        function setMode(m) {
+            gameMode = m;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('mode-' + m).classList.add('active');
+        }
+
+        function selectTime(val, el) {
+            selectedTimeLimit = val;
+            document.querySelectorAll('.time-opt').forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('customTimeWrapper').style.display = (val === 'custom') ? 'block' : 'none';
+        }
+
+        function refreshMenuHS() {
+            ['math', 'memory', 'recall', 'pattern', 'stroop', 'series'].forEach(t => {
+                let hs = localStorage.getItem('hs-' + t) || 0;
+                let name = localStorage.getItem('name-' + t) || "None";
+                let el = document.getElementById(`hs-${t}-menu`);
+                if(el) el.innerText = `👑 ${name}: ${hs}`;
+            });
+        }
+
+        function getHeader() {
+            let p = (activePlayer === 1) ? p1 : p2;
+            let hs = localStorage.getItem('hs-' + currentMode) || 0;
+            let hName = localStorage.getItem('name-' + currentMode) || "None";
+            return `<div class="stats-bar">
+                <span style="color:#00ffcc">⏳ <span id="timer-val">---</span></span>
+                <span style="color:#ff4757">${"❤️".repeat(Math.max(0, p.lives))}</span>
+                <span style="color:#4ade80">⭐ ${p.score}</span>
+                <span style="color:#eccc68; font-size:14px;">👑 ${hName}: ${hs} | 🧠 AI:${aiLevel}</span>
+            </div>`;
+        }
+
+        function showInstructions(type) {
+            document.getElementById("mainMenu").style.display = "none";
+            document.getElementById("mainTitle").style.display = "none";
+            document.getElementById("mainTagline").style.display = "none";
+            document.getElementById("modeSelector").style.display = "none";
+            document.getElementById("homeCont").style.display = "block";
+            currentMode = type; aiLevel = 1; activePlayer = 1;
+            p1 = { name: "P1", score: 0, lives: 3, totalQ: 0, correct: 0, totalTime: 0 };
+            p2 = { name: "P2", score: 0, lives: 3, totalQ: 0, correct: 0, totalTime: 0 };
+            
+            let desc = "";
+            if(type === 'math') desc = "Solve arithmetic fast! Digits increase with level.";
+            if(type === 'memory') desc = "Memorize digits. Level up increases length.";
+            if(type === 'recall') desc = "Type the sequence exactly.";
+            if(type === 'pattern') desc = "Follow the flashing tile sequence.";
+            if(type === 'stroop') desc = "Identify the INK COLOR name, not the text.";
+            if(type === 'series') desc = "Find the missing number in the sequence.";
+
+            let nameInp = gameMode === 'multi' ? `<input type="text" id="n1" class="name-input" placeholder="P1 Name"><input type="text" id="n2" class="name-input" placeholder="P2 Name">` : `<input type="text" id="n1" class="name-input" placeholder="Your Name">`;
+            
+            document.getElementById("gameArea").innerHTML = `
+            <div class="instruction-box">
+                <h2>${type.toUpperCase()}</h2>
+                <p>${desc}</p>
+                ${nameInp}
+                <p style="font-weight:bold; margin-top:15px; color:#00ffcc;">Select Duration:</p>
+                <div class="timer-grid">
+                    <div class="time-opt" onclick="selectTime(30, this)">30s</div>
+                    <div class="time-opt selected" onclick="selectTime(60, this)">1m</div>
+                    <div class="time-opt" onclick="selectTime('custom', this)">Custom</div>
+                </div>
+                <div id="customTimeWrapper" style="display:none;"><input type="number" id="customTimeInp" placeholder="Seconds" style="width:100px;"></div>
+                <button class="proc-btn" style="width:100%; margin-top:10px;" onclick="preStart()">START GAME</button>
+            </div>`;
+            document.getElementById("n1").focus();
+        }
+
+        function preStart() {
+            p1.name = document.getElementById("n1").value || "Player 1";
+            if(gameMode === 'multi') p2.name = document.getElementById("n2").value || "Player 2";
+            if(selectedTimeLimit === 'custom') selectedTimeLimit = parseInt(document.getElementById('customTimeInp').value) || 60;
+            sndCorrect.play().then(() => sndCorrect.pause());
+            loadRound();
+        }
+
+        function startTimer() {
+            let timeLeft = selectedTimeLimit;
+            timerInterval = setInterval(() => {
+                timeLeft = (timeLeft - 0.1).toFixed(1);
+                let el = document.getElementById("timer-val");
+                if (el) el.innerText = timeLeft + "s";
+                if (timeLeft <= 0) { clearInterval(timerInterval); gameOver(); }
+                // 🔥 DISTRACTION MODE LOGIC
+                if(aiLevel >= 10) document.getElementById("gameBody").classList.add("distract-active");
+            }, 100);
+        }
+
+        function updateData(isCorrect, time) {
+            let p = (activePlayer === 1) ? p1 : p2; p.totalQ++;
+            if(isCorrect) { 
+                p.correct++; p.totalTime += time; p.score += 10; 
+                if(time < 2500) aiLevel += 2; else if(time < 5000) aiLevel++; 
+                sndCorrect.play(); triggerGlow();
+            } else { 
+                p.lives--; p.score = Math.max(0, p.score - 5); aiLevel = Math.max(1, aiLevel - 1); 
+                sndWrong.play(); triggerShake();
+            }
+            if(gameMode === 'multi') activePlayer = activePlayer === 1 ? 2 : 1;
+            loadRound();
+        }
+
+        function loadRound() {
+            let p = (activePlayer === 1) ? p1 : p2;
+            if (p.lives <= 0) {
+                if (gameMode === 'multi' && (p1.lives > 0 || p2.lives > 0)) { activePlayer = activePlayer === 1 ? 2 : 1; loadRound(); return; }
+                else { gameOver(); return; }
+            }
+            if(currentMode === 'math') startMath();
+            else if(currentMode === 'memory') startMemory();
+            else if(currentMode === 'recall') startRecall();
+            else if(currentMode === 'pattern') startPattern();
+            else if(currentMode === 'stroop') startStroop();
+            else if(currentMode === 'series') startSeries();
+        }
+
+        /* --- GAMES --- */
+        function startSeries() {
+            clearGame();
+            let series = [], next;
+            let type = Math.floor(Math.random() * 3);
+            if(type === 0) { // Squares
+                let start = Math.floor(Math.random() * 5) + 1;
+                for(let i=0; i<4; i++) series.push(Math.pow(start+i, 2));
+                next = Math.pow(start+4, 2);
+            } else if(type === 1) { // Gap increase
+                let curr = Math.floor(Math.random() * 10), gap = 2;
+                for(let i=0; i<4; i++) { series.push(curr); curr += gap; gap += 2; }
+                next = curr;
+            } else { // Multiplication
+                let curr = Math.floor(Math.random() * 5) + 2;
+                for(let i=0; i<4; i++) { series.push(curr); curr *= 2; }
+                next = curr;
+            }
+            currentAns = next;
+            document.getElementById("gameArea").innerHTML = `${getHeader()}<p>What comes next?</p><div class="big-text">${series.join(", ")} , ?</div><input id="ans" type="number" autofocus onkeyup="if(event.key==='Enter') checkMath()">`;
+            document.getElementById("ans").focus();
+        }
+
+        function startMath() {
+            clearGame();
+            let limit = 5 + (aiLevel * 5);
+            let n1 = Math.floor(Math.random() * limit) + 2;
+            let n2 = Math.floor(Math.random() * limit) + 2;
+            currentAns = n1 + n2;
+            document.getElementById("gameArea").innerHTML = `${getHeader()}<div class="math-text">${n1} + ${n2} = ?</div><input id="ans" type="number" autofocus onkeyup="if(event.key==='Enter') checkMath()">`;
+            document.getElementById("ans").focus();
+        }
+
+        function startMemory() {
+            clearGame();
+            let len = 4 + Math.floor(aiLevel / 2);
+            let num = ""; for(let i=0; i<len; i++) num += Math.floor(Math.random()*10);
+            document.getElementById("gameArea").innerHTML = `${getHeader()}<p style="color:#00ffcc;">MEMORIZE:</p><div class="big-text" style="color:#4ade80;">${num}</div>`;
+            setTimeout(() => {
+                if(!document.getElementById("timer-val")) return;
+                document.getElementById("gameArea").innerHTML = `${getHeader()}<p>Type the number:</p><input id="ans" type="number" autofocus onkeyup="if(event.key==='Enter') checkMemAns('${num}')">`;
+                document.getElementById("ans").focus();
+            }, Math.max(700, 2200 - (aiLevel * 100)));
+        }
+
+        function checkMath() { updateData(parseInt(document.getElementById("ans").value) === currentAns, Date.now()-qStartTime); }
+        function checkMemAns(c) { updateData(document.getElementById("ans").value === c, Date.now()-qStartTime); }
+        
+        function startRecall() {
+            clearGame();
+            let s = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let len = 4 + Math.floor(aiLevel / 2);
+            let disp = ""; for(let i=0; i<len; i++) disp += s[Math.floor(Math.random()*s.length)];
+            document.getElementById("gameArea").innerHTML = `${getHeader()}<p style="color:#00ffcc;">MEMORIZE:</p><div class="big-text">${disp}</div>`;
+            setTimeout(() => {
+                if(!document.getElementById("timer-val")) return;
+                document.getElementById("gameArea").innerHTML = `${getHeader()}<p>Type it:</p><input id="ans" type="text" autofocus onkeyup="if(event.key==='Enter') updateData(document.getElementById('ans').value.toUpperCase() === '${disp}', Date.now()-qStartTime)">`;
+                document.getElementById("ans").focus();
+            }, 2000);
+        }
+
+        function startPattern() {
+            clearGame(); let patternSeq = []; 
+            let count = 3 + Math.floor(aiLevel / 4);
+            for(let i=0; i<count; i++) patternSeq.push(Math.floor(Math.random()*9));
+            let g = `<div class="grid">`;
+            for(let i=0; i<9; i++) g += `<div id="t-${i}" class="tile"></div>`;
+            document.getElementById("gameArea").innerHTML = getHeader() + `<p>WATCH SEQUENCE...</p>` + g + `</div>`;
+            let i=0; let it = setInterval(()=>{
+                let el = document.getElementById("t-"+patternSeq[i]);
+                if(el) { el.classList.add('active'); setTimeout(()=>el.classList.remove('active'), 350); }
+                i++; if(i>=patternSeq.length) { clearInterval(it); setTimeout(() => enablePatternClick(patternSeq), 100); }
+            }, 650 - Math.min(300, aiLevel * 20));
+        }
+
+        function enablePatternClick(patternSeq) {
+            let userSeq = [];
+            document.querySelectorAll('.tile').forEach((tile, index) => {
+                tile.onclick = () => {
+                    tile.classList.add('active'); setTimeout(() => tile.classList.remove('active'), 200);
+                    userSeq.push(index);
+                    if(userSeq[userSeq.length-1] !== patternSeq[userSeq.length-1]) updateData(false, 0);
+                    else if(userSeq.length === patternSeq.length) updateData(true, Date.now()-qStartTime);
+                };
+            });
+        }
+
+        function startStroop() {
+            clearGame(); const cols = [{n:"RED", h:"#ff4757"}, {n:"BLUE", h:"#00c6ff"}, {n:"GREEN", h:"#4ade80"}, {n:"YELLOW", h:"#eccc68"}, {n:"PURPLE", h:"#a55eea"}];
+            let wI = Math.floor(Math.random()*5), cI = Math.floor(Math.random()*5);
+            while(cI === wI) cI = Math.floor(Math.random()*5);
+            let pool = [...cols].sort(() => 0.5 - Math.random());
+            let btns = `<div class="stroop-container">`;
+            pool.forEach(c => btns += `<button onclick="updateData(${c.n === cols[cI].n}, Date.now()-qStartTime)">${c.n}</button>`);
+            document.getElementById("gameArea").innerHTML = `${getHeader()}<p>INK COLOR?</p><div class="big-text" style="color:${cols[cI].h}; margin-top:10px;">${cols[wI].n}</div>${btns}</div>`;
+        }
+
+        function clearGame() { document.getElementById("gameArea").innerHTML = ""; if (!startTime) { startTime = Date.now(); startTimer(); } qStartTime = Date.now(); }
+        function goHome() { location.reload(); }
+        function triggerGlow() { let a = document.getElementById("gameArea"); a.style.boxShadow = "0 0 50px #4ade80"; setTimeout(() => a.style.boxShadow="none", 600); }
+        function triggerShake() { let c = document.getElementById("mainContainer"); c.style.animation = "centerShake 0.4s ease"; setTimeout(() => c.style.animation="none", 400); }
+        function customResetPage() { document.getElementById("mainMenu").style.display = "none"; document.getElementById("gameArea").innerHTML = `<div class="instruction-box"><h2>RESET?</h2><p>Delete all scores?</p><button class="proc-btn" onclick="localStorage.clear(); location.reload();">DONE</button></div>`; }
+
+        function gameOver() {
+            clearInterval(timerInterval);
+            document.getElementById("gameBody").classList.remove("distract-active");
+            const getRep = (p) => {
+                let acc = p.totalQ > 0 ? ((p.correct / p.totalQ) * 100).toFixed(1) : 0;
+                let hsKey = 'hs-' + currentMode;
+                if(p.score > (localStorage.getItem(hsKey) || 0)) { localStorage.setItem(hsKey, p.score); localStorage.setItem('name-'+currentMode, p.name); }
+                return `<div class="analysis-card"><h2>${p.name} Report</h2><div class="stat-row"><span>🎯 Accuracy</span><span>${acc}%</span></div><div class="stat-row"><span>⭐ Final Score</span><span>${p.score}</span></div></div>`;
+            };
+            let res = gameMode === 'multi' ? `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">${getRep(p1)}${getRep(p2)}</div>` : getRep(p1);
+            document.getElementById("gameArea").innerHTML = `<h2 style="font-size:45px; color:#ff4757;">BATTLE ENDED</h2>${res}<button class="proc-btn" onclick="location.reload()">RESTART</button>`;
+        }
+
+        const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#bg'), antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); camera.position.z = 35;
+        const pts = new THREE.BufferGeometry(); const pos = new Float32Array(5000 * 3);
+        for(let i=0; i<5000*3; i++) pos[i] = (Math.random()-0.5)*120;
+        pts.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const stars = new THREE.Points(pts, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.15 }));
+        scene.add(stars);
+        function anim() { requestAnimationFrame(anim); stars.rotation.y += 0.0006; renderer.render(scene, camera); }
+        anim();
+        window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); });
+    </script>
+</body>
+</html>
